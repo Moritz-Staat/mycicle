@@ -51,7 +51,9 @@ const FILES = ['Tagesdaten.csv', 'Zyklen.csv'] as const;
 // Notizen, Geschlechtsverkehr, Verhütungsmittel, Medikamente und Kinderwunsch
 // werden absichtlich nicht übernommen.
 const DAY_COLUMNS = ['Datum', 'Zyklusnummer', 'Zyklustag', 'Temperatur'];
-const CYCLE_COLUMNS = ['Zyklusnummer', '1. Zyklustag'];
+const CYCLE_COLUMNS = ['Zyklusnummer', '1. Zyklustag', '1. hM'];
+const FERTILE_COLUMNS = ['Fruchtbar ab', 'Fruchtbar bis (abends)'];
+const FERTILE_COLUMNS_OLD = ['Unfruchtbar am Zyklusanfang bis', 'Unfruchtbar ab'];
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
@@ -110,11 +112,21 @@ function mainCatalog(rows: Record<string, string>[]): string | undefined {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/** myNFP hat die Spalten 2026 umbenannt: "Fruchtbar ab" ist der Tag nach "Unfruchtbar am Zyklusanfang bis". */
+function fertileColumns(r: Record<string, string>): Pick<NfpCycle, 'infertileUntil' | 'infertileFrom'> {
+  const from = parseNumber(r['Fruchtbar ab']);
+  return {
+    infertileUntil: from !== undefined ? from - 1 : parseNumber(r['Unfruchtbar am Zyklusanfang bis']),
+    infertileFrom: parseNumber(r['Fruchtbar bis (abends)']) ?? parseNumber(r['Unfruchtbar ab']),
+  };
+}
+
 export function parseExport(dayCsv: string, cycleCsv: string): NfpData {
   const dayRows = parseCsv(dayCsv);
   const cycleRows = parseCsv(cycleCsv);
   requireColumns(dayRows, DAY_COLUMNS, 'Tagesdaten.csv');
-  requireColumns(cycleRows, CYCLE_COLUMNS, 'Zyklen.csv');
+  const renamed = cycleRows.length > 0 && ('Fruchtbar ab' in cycleRows[0] || 'Fruchtbar bis (abends)' in cycleRows[0]);
+  requireColumns(cycleRows, [...CYCLE_COLUMNS, ...(renamed ? FERTILE_COLUMNS : FERTILE_COLUMNS_OLD)], 'Zyklen.csv');
 
   const catalog = mainCatalog(dayRows);
   const cycles = new Map<number, NfpCycle>();
@@ -131,8 +143,7 @@ export function parseExport(dayCsv: string, cycleCsv: string): NfpData {
       firstHigh: parseNumber(r['1. hM']),
       coverline: parseNumber(r.Hilfslinie),
       mucusPeak: parseNumber(r['Zervixschleim-Höhepunkt']),
-      infertileUntil: parseNumber(r['Unfruchtbar am Zyklusanfang bis']),
-      infertileFrom: parseNumber(r['Unfruchtbar ab']),
+      ...fertileColumns(r),
       days: [],
     });
   }

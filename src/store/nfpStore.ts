@@ -18,9 +18,9 @@ export const useNfpStore = create<NfpState>()(
     }),
     {
       name: 'mycycle-nfp',
-      version: 2,
+      version: 3,
       partialize: (s) => ({ data: s.data }),
-      // Ältere Stände kennen die fruchtbaren Tage nicht und müssen neu importiert werden.
+      // In älteren Ständen können die fruchtbaren Tage fehlen, sie müssen neu importiert werden.
       migrate: () => ({ data: null }),
     },
   ),

@@ -5,11 +5,11 @@ import { cycleStats, dataAge } from './stats';
 
 // Ausschließlich erfundene Werte.
 const DAY_HEAD = '"Katalog";"Datum";"Zyklusnummer";"Zyklustag";"Temperatur";"ausgeklammert?";"ZS-Symbol";"Notiz";"Geschlechtsverkehr";"Schlafdauer"';
-const CYC_HEAD = '"Katalog";"Zyklusnummer";"Zykluslänge";"1. Zyklustag";"1. hM";"Hilfslinie"';
+const CYC_HEAD = '"Katalog";"Zyklusnummer";"Zykluslänge";"1. Zyklustag";"1. hM";"Hilfslinie";"Unfruchtbar am Zyklusanfang bis";"Unfruchtbar ab"';
 const day = (date: string, c: number, d: number, t = '36,45', ex = '', extra = '"S+";"";"";"7,5 "') =>
   `"K";"${date}";"${c}";"${d}";"${t}";"${ex}";${extra}`;
 const DAYS = [DAY_HEAD, day('01.01.2030', 1, 1), day('02.01.2030', 1, 2, '36,90', 'ja'), day('29.01.2030', 2, 1), day('28.02.2030', 3, 1), day('28.03.2030', 4, 1)].join('\n');
-const CYCLES = [CYC_HEAD, '"K";"4";"1";"28.03.2030";"";""', '"K";"1";"28";"01.01.2030";"17";"36,55"', '"K";"2";"30";"29.01.2030";"";""', '"K";"3";"28";"28.02.2030";"";""'].join('\n');
+const CYCLES = [CYC_HEAD, '"K";"4";"1";"28.03.2030";"";""', '"K";"1";"28";"01.01.2030";"17";"36,55";"5";"19"', '"K";"2";"30";"29.01.2030";"";""', '"K";"3";"28";"28.02.2030";"";""'].join('\n');
 
 describe('CSV und Datum', () => {
   it('liest Anführungszeichen, Semikolons und Umbrüche in Feldern', () => {
@@ -31,6 +31,14 @@ describe('Import', () => {
   it('übernimmt Werte und die Auswertung aus myNFP', () => {
     expect(data.cycles[0]).toMatchObject({ firstHigh: 17, coverline: 36.55 });
     expect(data.cycles[0].days[1]).toMatchObject({ temperature: 36.9, excluded: true, mucus: 'S+', sleepHours: 7.5 });
+  });
+  it('liest die fruchtbaren Tage aus altem und neuem Exportformat gleich', () => {
+    const renamed = CYCLES.replace('Unfruchtbar am Zyklusanfang bis', 'Fruchtbar ab').replace('Unfruchtbar ab', 'Fruchtbar bis (abends)').replace('"5";"19"', '"6";"19"');
+    expect(data.cycles[0]).toMatchObject({ infertileUntil: 5, infertileFrom: 19 });
+    expect(parseExport(DAYS, renamed)).toEqual(data);
+  });
+  it('meldet fehlende Spalten für die fruchtbaren Tage', () => {
+    expect(() => parseExport(DAYS, CYCLES.replace('Unfruchtbar ab', 'Neuer Name'))).toThrow(/Unfruchtbar ab/);
   });
   it('übernimmt keine Notizen und nichts Intimes', () => {
     const d = parseExport([DAY_HEAD, day('01.01.2030', 1, 1, '36,45', '', '"S";"GEHEIM";"GEHEIM";""')].join('\n'), CYCLES);

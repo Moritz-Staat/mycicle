@@ -141,6 +141,12 @@ export function forecast(data: NfpData, today: string, ahead = 2): Forecast {
 
 export const isLikely = (p: number) => p >= LIKELY - 1e-9;
 
+/** Wahrscheinlich fruchtbare Tage im laufenden Zyklus. */
+export function currentLikely(f: Forecast & { status: 'ok' }): Range | null {
+  const days = [...f.days].filter(([d, p]) => d < f.cycles[0].period.from && isLikely(p.fertile)).map(([d]) => d).sort();
+  return days.length ? { from: days[0], to: days[days.length - 1] } : null;
+}
+
 export interface Backtest {
   tested: number;
   /** Zyklen, deren fruchtbare Tage alle im möglichen Bereich lagen. */

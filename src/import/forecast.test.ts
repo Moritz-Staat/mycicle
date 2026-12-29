@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NfpCycle, NfpData } from './mynfp';
-import { backtest, forecast } from './forecast';
+import { backtest, currentLikely, forecast } from './forecast';
 import { addDays } from './stats';
 
 // Ausschließlich erfundene Werte.
@@ -63,6 +63,10 @@ describe('Prognose', () => {
     const f = ok(d);
     const at = (n: number) => f.days.get(addDays(startOf(d), n - 1))?.fertile ?? 0;
     expect([5, 6, 10, 11, 19, 20].map(at)).toEqual([0, 1, 1, 1, 1, 0]);
+  });
+  it('sagt am ersten Tag die fruchtbaren Tage des neuen Zyklus voraus', () => {
+    const d = build(Array(6).fill(28), { last: 1 });
+    expect(currentLikely(ok(d))).toEqual({ from: addDays(startOf(d), 5), to: addDays(startOf(d), 18) });
   });
   it('hält Wahrscheinlichkeiten zwischen 0 und 1', () => {
     for (const v of ok(build([26, 35, 24, 27, 29, 32], { last: 3 })).days.values()) {

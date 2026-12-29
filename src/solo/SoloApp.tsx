@@ -8,7 +8,7 @@ import {
 } from '../import/phases';
 import type { PhaseSummary } from '../import/phases';
 import { addDays } from '../import/stats';
-import { forecast } from '../import/forecast';
+import { currentLikely, forecast } from '../import/forecast';
 import type { Forecast } from '../import/forecast';
 import { useNfpStore } from '../store/nfpStore';
 import { ForecastView } from './ForecastView';
@@ -118,15 +118,17 @@ function FertilePanel({ data, next }: { data: NfpData; next: Forecast }) {
   const w = fertileWindow(cycle);
   const range = fertileRange(data);
   const likely = next.status === 'ok' ? next.cycles[0].likely : null;
+  const now = next.status === 'ok' && (!w || w.to === null) ? currentLikely(next) : null;
   const on = (day: number) => dateDay(addDays(cycle.start, day - 1));
 
   return (
     <section className="fertile" aria-labelledby="fertile-title">
       <h2 id="fertile-title">Fruchtbare Tage</h2>
       <p className="window">
-        {!w && 'Für diesen Zyklus noch nicht ausgewertet'}
+        {!w && now && <><mark>{dateDay(now.from)} bis {dateDay(now.to)}</mark> <span>Prognose, noch nicht ausgewertet</span></>}
+        {!w && !now && 'Für diesen Zyklus noch nicht ausgewertet'}
         {w && w.to !== null && <><mark>{on(w.from)} bis {on(w.to)}</mark> <span>Tag {w.from} bis {w.to}</span></>}
-        {w && w.to === null && <><mark>Ab {on(w.from)}</mark> <span>Tag {w.from}, Ende noch offen</span></>}
+        {w && w.to === null && <><mark>Ab {on(w.from)}</mark> <span>Tag {w.from}, Ende {now ? `wahrscheinlich ${dateDay(now.to)}` : 'noch offen'}</span></>}
       </p>
       <dl>
         {range && (
@@ -142,7 +144,7 @@ function FertilePanel({ data, next }: { data: NfpData; next: Forecast }) {
           </div>
         )}
       </dl>
-      <p className="small">Übernommen aus der Auswertung in myNFP. Nicht zur Verhütung verwenden.</p>
+      <p className="small">Aus der Auswertung in myNFP, Prognosen berechnet mycycle. Nicht zur Verhütung verwenden.</p>
     </section>
   );
 }
