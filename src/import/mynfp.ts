@@ -26,6 +26,9 @@ export interface NfpCycle {
   firstHigh?: number;
   coverline?: number;
   mucusPeak?: number;
+  /** Letzter unfruchtbarer Tag am Zyklusanfang. */
+  infertileUntil?: number;
+  /** Tag, an dessen Abend die unfruchtbare Zeit nach dem Eisprung beginnt. */
   infertileFrom?: number;
   days: NfpDay[];
 }
@@ -128,6 +131,7 @@ export function parseExport(dayCsv: string, cycleCsv: string): NfpData {
       firstHigh: parseNumber(r['1. hM']),
       coverline: parseNumber(r.Hilfslinie),
       mucusPeak: parseNumber(r['Zervixschleim-Höhepunkt']),
+      infertileUntil: parseNumber(r['Unfruchtbar am Zyklusanfang bis']),
       infertileFrom: parseNumber(r['Unfruchtbar ab']),
       days: [],
     });

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NfpCycle, NfpDay } from '../import/mynfp';
+import { fertileWindow } from '../import/phases';
 import { temp } from './format';
 
 interface Props {
@@ -47,6 +48,10 @@ export function CycleChart({ cycle, selected, onSelect }: Props) {
   const col = (width - LEFT - RIGHT) / count;
   const x = (n: number) => LEFT + (n - 0.5) * col;
 
+  const fertile = fertileWindow(cycle);
+  // Ohne ausgewertetes Ende reicht die Markierung bis zum letzten Eintrag.
+  const fertileEnd = Math.min(fertile?.to ?? count, cycle.length ?? cycle.days[cycle.days.length - 1].cycleDay);
+
   const measured = cycle.days.filter((d) => d.temperature !== undefined);
   const values = [...measured.map((d) => d.temperature!), ...(cycle.coverline ? [cycle.coverline] : [])];
   const lo = values.length ? Math.floor((Math.min(...values) - 0.05) * 10) / 10 : 36;
@@ -92,10 +97,13 @@ export function CycleChart({ cycle, selected, onSelect }: Props) {
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) pick(e.clientX); }}
     >
       <svg width={width} height={HEIGHT} aria-hidden="true">
-        {cycle.firstHigh && cycle.firstHigh <= count && (
-          <rect className="c-high" x={x(cycle.firstHigh) - col / 2} y={TOP} width={(count - cycle.firstHigh + 1) * col} height={PLOT} />
+        {fertile && (
+          <rect className="c-fertile" x={x(fertile.from) - col / 2} y={TOP} width={Math.max(0, fertileEnd - fertile.from + 1) * col} height={PLOT} />
         )}
-        <rect className="c-selected" x={x(selected) - col / 2} y={TOP - 6} width={col} height={HEIGHT - TOP + 4} rx={4} />
+        {Array.from({ length: count + 1 }, (_, i) => (
+          <line key={i} className="c-grid" x1={LEFT + i * col} x2={LEFT + i * col} y1={TOP} y2={TOP + PLOT} />
+        ))}
+        <line className="c-selected" x1={x(selected)} x2={x(selected)} y1={TOP - 6} y2={AXIS_Y - 14} />
 
         {ticks.map((t) => (
           <g key={t.toFixed(1)}>
@@ -132,7 +140,7 @@ export function CycleChart({ cycle, selected, onSelect }: Props) {
 
         {Array.from({ length: count }, (_, i) => i + 1)
           .filter((n) => n === 1 || n % labelEvery === 0)
-          .map((n) => <text key={n} className="c-label" x={x(n)} y={AXIS_Y} textAnchor="middle">{n}</text>)}
+          .map((n) => <text key={n} className="c-label" x={x(n)} y={AXIS_Y} textAnchor="middle" data-on={n === selected || undefined}>{n}</text>)}
       </svg>
     </div>
   );

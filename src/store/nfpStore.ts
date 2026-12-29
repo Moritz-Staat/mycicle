@@ -16,6 +16,12 @@ export const useNfpStore = create<NfpState>()(
       setData: (data) => set({ data }),
       clear: () => set({ data: null }),
     }),
-    { name: 'mycycle-nfp', version: 1, partialize: (s) => ({ data: s.data }) },
+    {
+      name: 'mycycle-nfp',
+      version: 2,
+      partialize: (s) => ({ data: s.data }),
+      // Ältere Stände kennen die fruchtbaren Tage nicht und müssen neu importiert werden.
+      migrate: () => ({ data: null }),
+    },
   ),
 );

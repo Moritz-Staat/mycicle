@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, FileUp, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, FileUp, Trash2 } from 'lucide-react';
 import { ImportError, parseZip } from '../import/mynfp';
 import type { NfpCycle, NfpData } from '../import/mynfp';
 import { cycleStats, dataAge, localToday, nextPeriod } from '../import/stats';
+import {
+  fertileRange, fertileWindow, isFertile, lastCycleDay, nextFertileFrom, periodEnd, phaseOf, phaseSummaries,
+} from '../import/phases';
+import type { PhaseSummary } from '../import/phases';
+import { addDays } from '../import/stats';
 import { useNfpStore } from '../store/nfpStore';
 import { CycleChart } from './CycleChart';
+import { PHASE_NAME, PHASE_TEXT } from './phaseText';
 import { dateDay, dateLong, dateMedium, dateShort, plural, temp } from './format';
 
 type Notice = { kind: 'ok' | 'error'; text: string };
@@ -71,16 +77,22 @@ function Summary({ data }: { data: NfpData }) {
   const today = localToday();
   const age = dataAge(data, today);
   const current = data.cycles[data.cycles.length - 1];
-  const lastDay = current.days[current.days.length - 1];
+  const day = lastCycleDay(current);
+  const phase = phaseOf(data, current, day);
+  const fertile = isFertile(current, day);
   const period = nextPeriod(data, today);
   const stats = cycleStats(data);
 
   return (
     <section className="summary" aria-label="Überblick">
-      <h1>Zyklustag {lastDay.cycleDay}</h1>
+      <h1>
+        {age > 0 && 'Zuletzt '}Tag {day}
+        {fertile !== null && <>, {fertile ? <mark>fruchtbar</mark> : 'nicht im fruchtbaren Fenster'}</>}
+      </h1>
       <p className="lead">
-        {age === 0 ? 'Stand heute' : `Stand ${dateMedium(data.lastDay)}, vor ${plural(age, 'Tag', 'Tagen')}`}
-        {age > 7 && '. Für aktuelle Werte einen neuen Export importieren.'}
+        {phase ? PHASE_NAME[phase] : 'Phase offen, der Eisprung ist noch nicht bestätigt'}.{' '}
+        {age === 0 ? 'Stand heute.' : `Stand ${dateMedium(data.lastDay)}, vor ${plural(age, 'Tag', 'Tagen')}.`}
+        {age > 1 && ' Für heute bitte einen neuen Export importieren.'}
       </p>
       <dl>
         <div>
@@ -90,7 +102,7 @@ function Summary({ data }: { data: NfpData }) {
         {stats && (
           <div>
             <dt>Zykluslänge</dt>
-            <dd>{stats.median} Tage <span>({stats.min} bis {stats.max}, letzte {stats.count} Zyklen)</span></dd>
+            <dd>{stats.median} Tage <span>({stats.min} bis {stats.max})</span></dd>
           </div>
         )}
       </dl>
@@ -98,10 +110,97 @@ function Summary({ data }: { data: NfpData }) {
   );
 }
 
-function DayDetails({ cycle, selected }: { cycle: NfpCycle; selected: number }) {
+function FertilePanel({ data }: { data: NfpData }) {
+  const cycle = data.cycles[data.cycles.length - 1];
+  const w = fertileWindow(cycle);
+  const range = fertileRange(data);
+  const next = nextFertileFrom(data, localToday());
+  const on = (day: number) => dateDay(addDays(cycle.start, day - 1));
+
+  return (
+    <section className="fertile" aria-labelledby="fertile-title">
+      <h2 id="fertile-title">Fruchtbare Tage</h2>
+      <p className="window">
+        {!w && 'Für diesen Zyklus noch nicht ausgewertet'}
+        {w && w.to !== null && <><mark>{on(w.from)} bis {on(w.to)}</mark> <span>Tag {w.from} bis {w.to}</span></>}
+        {w && w.to === null && <><mark>Ab {on(w.from)}</mark> <span>Tag {w.from}, Ende noch offen</span></>}
+      </p>
+      <dl>
+        {range && (
+          <div>
+            <dt>In den letzten {range.count} ausgewerteten Zyklen</dt>
+            <dd>Frühestens ab Tag {range.from}, spätestens bis Tag {range.to}</dd>
+          </div>
+        )}
+        {next && (
+          <div>
+            <dt>Im nächsten Zyklus</dt>
+            <dd>Frühestens ab {dateDay(next)}, geschätzt</dd>
+          </div>
+        )}
+      </dl>
+      <p className="small">Übernommen aus der Auswertung in myNFP. Nicht zur Verhütung verwenden.</p>
+    </section>
+  );
+}
+
+function OwnValues({ s }: { s: PhaseSummary }) {
+  const signs = [
+    s.breastDays && `Brustsymptome an ${plural(s.breastDays, 'Tag', 'Tagen')}`,
+    s.midPainDays && `Mittelschmerz an ${plural(s.midPainDays, 'Tag', 'Tagen')}`,
+    s.digestionDays && `Verdauung notiert an ${plural(s.digestionDays, 'Tag', 'Tagen')}`,
+  ].filter(Boolean);
+  return (
+    <>
+      {s.temperature !== undefined && <p>Meist um {temp(s.temperature)}</p>}
+      {s.sleep !== undefined && <p>Im Schnitt {s.sleep.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Stunden Schlaf</p>}
+      {signs.map((t) => <p key={String(t)}>{t}</p>)}
+      <p className="muted">Aus {plural(s.days, 'Tag', 'Tagen')}</p>
+    </>
+  );
+}
+
+function Phases({ data }: { data: NfpData }) {
+  const { cycles, phases } = phaseSummaries(data);
+  const current = data.cycles[data.cycles.length - 1];
+  const now = phaseOf(data, current, lastCycleDay(current));
+  if (!phases.length) return null;
+
+  return (
+    <section className="phases" aria-labelledby="phases-title">
+      <h2 id="phases-title">Phasen und Stimmung</h2>
+      <p className="intro">
+        Stimmung steht nicht im Export von myNFP. Hier steht deshalb, was oft berichtet wird, daneben die eigenen Werte aus {plural(cycles, 'ausgewerteten Zyklus', 'ausgewerteten Zyklen')}.
+      </p>
+      {phases.map((s) => (
+        <details key={s.phase} name="phase" open={s.phase === (now ?? 'menstruation')}>
+          <summary>
+            <span>{PHASE_NAME[s.phase]}</span>
+            <span className="muted">{s.from === s.to ? `meist Tag ${s.from}` : `meist Tag ${s.from} bis ${s.to}`}</span>
+            <ChevronDown size={20} aria-hidden="true" />
+          </summary>
+          <div className="phase-body">
+            <div><h3>Stimmung</h3><p>{PHASE_TEXT[s.phase].mood}</p></div>
+            <div><h3>Körper</h3><p>{PHASE_TEXT[s.phase].body}</p></div>
+            <div><h3>Eigene Werte</h3><OwnValues s={s} /></div>
+          </div>
+        </details>
+      ))}
+      <p className="small">
+        Wie stark der Zyklus auf die Stimmung wirkt, ist sehr verschieden. In einer Übersicht von 47 Studien fanden 18 keinen Zusammenhang, nur 7 sahen ein Tief allein in den Tagen vor der Periode (Romans u. a., 2012).
+      </p>
+    </section>
+  );
+}
+
+function DayDetails({ data, cycle, selected }: { data: NfpData; cycle: NfpCycle; selected: number }) {
+  const phase = phaseOf(data, cycle, selected);
+  const fertile = isFertile(cycle, selected);
   const day = cycle.days.find((d) => d.cycleDay === selected);
   const mucus = day && [day.mucus, day.mucusFelt && `gefühlt ${day.mucusFelt}`, day.mucusSeen && `gesehen ${day.mucusSeen}`].filter(Boolean).join(', ');
   const rows: [string, string | undefined][] = day ? [
+    ['Phase', phase ? PHASE_NAME[phase] : 'offen'],
+    ['Fruchtbar', fertile === null ? 'nicht ausgewertet' : fertile ? 'ja' : 'nein, laut myNFP'],
     ['Temperatur', day.temperature !== undefined ? `${temp(day.temperature)}${day.time ? ` um ${day.time}` : ''}${day.excluded ? ' (ausgeklammert)' : ''}` : undefined],
     ['Blutung', day.bleeding],
     ['Zervixschleim', mucus || undefined],
@@ -142,7 +241,7 @@ function CycleView({ data }: { data: NfpData }) {
     cycle.coverline && `Hilfslinie bei ${temp(cycle.coverline)}`,
     cycle.mucusPeak && `Schleim-Höhepunkt an Tag ${cycle.mucusPeak}`,
   ].filter(Boolean);
-  const longest = Math.max(...data.cycles.map((c) => c.length ?? c.days[c.days.length - 1].cycleDay));
+  const longest = Math.max(...data.cycles.map(lastCycleDay));
 
   return (
     <>
@@ -159,15 +258,14 @@ function CycleView({ data }: { data: NfpData }) {
         </header>
         <CycleChart cycle={cycle} selected={selected} onSelect={setSelected} />
         <ul className="legend">
-          <li><i className="k-temp" />Temperatur</li>
+          <li><i className="k-fertile" />Fruchtbar</li>
           <li><i className="k-out" />Ausgeklammert</li>
           <li><i className="k-cover" />Hilfslinie</li>
-          <li><i className="k-high" />Hochlage</li>
           <li><i className="k-bleed" />Blutung</li>
           <li><i className="k-mucus" />Zervixschleim</li>
           <li><i className="k-peak" />Schleim-Höhepunkt</li>
         </ul>
-        <DayDetails cycle={cycle} selected={selected} />
+        <DayDetails data={data} cycle={cycle} selected={selected} />
         <div className="evaluation">
           <h3>Auswertung aus myNFP</h3>
           <p>{facts.length ? `${facts.join('. ')}.` : 'Für diesen Zyklus enthält der Export keine Auswertung.'}</p>
@@ -176,16 +274,19 @@ function CycleView({ data }: { data: NfpData }) {
 
       <section className="history" aria-labelledby="history-title">
         <h2 id="history-title">Alle Zyklen</h2>
+        <p className="intro">Rot ist die Periode, gelb sind die fruchtbaren Tage.</p>
         <ol>
           {data.cycles.map((c, i) => {
-            const len = c.length ?? c.days[c.days.length - 1].cycleDay;
+            const len = lastCycleDay(c);
+            const w = fertileWindow(c);
             return (
               <li key={c.start}>
                 <button type="button" aria-current={i === index || undefined} onClick={() => show(i, true)}>
                   <span className="h-date">{dateShort(c.start)}</span>
                   <svg className="h-bar" viewBox={`0 0 ${longest} 10`} preserveAspectRatio="none" aria-hidden="true">
-                    <rect className="h-low" width={c.firstHigh ? c.firstHigh - 1 : len} height="10" />
-                    {c.firstHigh && <rect className="h-high" x={c.firstHigh - 1} width={Math.max(0, len - c.firstHigh + 1)} height="10" />}
+                    <rect className="h-all" width={len} height="10" />
+                    {w && <rect className="h-fertile" x={w.from - 1} width={Math.max(0, Math.min(w.to ?? len, len) - w.from + 1)} height="10" />}
+                    <rect className="h-period" width={periodEnd(c)} height="10" />
                   </svg>
                   <span className="h-len">{c.length ? `${c.length} Tage` : 'offen'}</span>
                 </button>
@@ -216,7 +317,6 @@ export default function SoloApp() {
       onDrop={(e) => { e.preventDefault(); setDragging(false); void importFile(e.dataTransfer.files[0]); }}
     >
       <header className="topbar">
-        <img src="/favicon.svg" alt="" width="28" height="28" />
         <span>mycycle</span>
         {data && <ImportButton onFile={importFile} busy={busy} label="Importieren" />}
       </header>
@@ -241,7 +341,11 @@ export default function SoloApp() {
 
         {data ? (
           <>
-            <Summary data={data} />
+            <div className="top">
+              <Summary data={data} />
+              <FertilePanel data={data} />
+            </div>
+            <Phases data={data} />
             <CycleView key={`${data.lastDay}-${data.dayCount}`} data={data} />
             <footer>
               <p>Die Daten liegen nur in diesem Browser. Notizen und intime Angaben werden nicht übernommen. mycycle zeigt die Auswertung aus myNFP an und eignet sich nicht zur Verhütung.</p>
