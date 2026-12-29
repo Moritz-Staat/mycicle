@@ -15,6 +15,8 @@ export interface CycleForecast {
   period: Range;
   /** Mittlerer Verlauf. */
   periodExpected: string;
+  /** Übliche Dauer der Periode in Tagen. */
+  periodDays: number;
   /** Tage, die in mindestens der Hälfte der Verläufe fruchtbar sind. */
   likely: Range | null;
   /** Tage, die in irgendeinem Verlauf fruchtbar sind. */
@@ -99,6 +101,9 @@ export function forecast(data: NfpData, today: string, ahead = 2): Forecast {
   let starts: Dist = new Map();
   for (const n of lengths) add(starts, n, 1 / lengths.length);
 
+  const periods = s.map((x) => x.period).sort((a, b) => a - b);
+  const periodDays = periods[Math.floor(periods.length / 2)];
+
   const cycles: CycleForecast[] = [];
   for (let k = 0; k < ahead; k++) {
     const fertile: Dist = new Map();
@@ -124,6 +129,7 @@ export function forecast(data: NfpData, today: string, ahead = 2): Forecast {
     cycles.push({
       period: range([...starts.keys()]),
       periodExpected: addDays(current.start, quantile(starts, 0.5)),
+      periodDays,
       likely: likely.length ? range(likely) : null,
       possible: range([...fertile.keys()]),
       ovulation: addDays(current.start, quantile(ovulation, 0.5)),

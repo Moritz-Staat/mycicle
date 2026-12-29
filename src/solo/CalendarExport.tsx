@@ -4,12 +4,12 @@ import { calendarEvents, toIcs } from '../import/calendar';
 import type { Forecast } from '../import/forecast';
 import { localToday } from '../import/stats';
 
-export function CalendarExport({ forecast, cycleStart }: { forecast: Forecast & { status: 'ok' }; cycleStart: string }) {
+export function CalendarExport({ forecast }: { forecast: Forecast & { status: 'ok' } }) {
   const [neutral, setNeutral] = useState(false);
 
   const save = () => {
     const today = localToday();
-    const ics = toIcs(calendarEvents(forecast, cycleStart, today), new Date(), neutral);
+    const ics = toIcs(calendarEvents(forecast, today), new Date(), neutral);
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
@@ -21,10 +21,10 @@ export function CalendarExport({ forecast, cycleStart }: { forecast: Forecast & 
   return (
     <div className="calendar">
       <h3>In den Kalender übernehmen</h3>
-      <p>Die Datei enthält die fruchtbaren Tage, den geschätzten Eisprung und die erwartete Periode als ganztägige Termine.</p>
+      <p>Jeder wahrscheinlich fruchtbare Tag wird ein Eintrag „Fruchtbarer Tag“, jeder erwartete Tag der Periode ein Eintrag „Periode“.</p>
       <label>
         <input type="checkbox" checked={neutral} onChange={(e) => setNeutral(e.target.checked)} />
-        <span>Neutrale Titel (Gelb, Hellgelb, Punkt, Rot), falls andere den Kalender sehen</span>
+        <span>Neutrale Titel (Gelb und Rot), falls andere den Kalender sehen</span>
       </label>
       <button type="button" className="btn" onClick={save}><CalendarPlus size={18} aria-hidden="true" />Kalenderdatei speichern</button>
       <details>

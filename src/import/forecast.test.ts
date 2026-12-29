@@ -35,6 +35,7 @@ describe('Prognose', () => {
     expect(next).toEqual({
       period: { from: addDays(s, 28), to: addDays(s, 28) },
       periodExpected: addDays(s, 28),
+      periodDays: 4,
       likely: { from: addDays(s, 33), to: addDays(s, 46) },
       possible: { from: addDays(s, 33), to: addDays(s, 46) },
       ovulation: addDays(s, 43),

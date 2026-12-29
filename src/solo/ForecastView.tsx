@@ -106,7 +106,7 @@ export function ForecastView({ data, forecast }: { data: NfpData; forecast: Fore
         {check && check.tested >= 3 && `Rückblick auf ${plural(check.tested, 'früheren Zyklus', 'frühere Zyklen')}: In ${check.covered} davon lagen alle fruchtbaren Tage im möglichen Bereich, der Eisprung lag im Mittel ${plural(check.ovulationError, 'Tag', 'Tage')} neben der Schätzung. `}
         Tage ohne Farbe sind nicht sicher unfruchtbar.
       </p>
-      <CalendarExport forecast={forecast} cycleStart={data.cycles[data.cycles.length - 1].start} />
+      <CalendarExport forecast={forecast} />
     </section>
   );
 }
