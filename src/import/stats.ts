@@ -26,13 +26,4 @@ export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Zeitraum der nächsten Periode aus kürzestem und längstem Zyklus; null ohne Grundlage oder wenn er vorbei ist. */
-export function nextPeriod(data: NfpData, today: string): { from: string; to: string } | null {
-  const stats = cycleStats(data);
-  if (!stats || stats.count < 3) return null;
-  const start = data.cycles[data.cycles.length - 1].start;
-  const range = { from: addDays(start, stats.min), to: addDays(start, stats.max) };
-  return range.to < today ? null : range;
-}
-
 export const dataAge = (data: NfpData, today: string) => Math.max(0, daysBetween(data.lastDay, today));

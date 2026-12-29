@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NfpCycle, NfpData } from './mynfp';
-import { fertileRange, fertileWindow, isFertile, nextFertileFrom, periodEnd, phaseOf, phaseSummaries } from './phases';
+import { fertileRange, fertileWindow, isFertile, periodEnd, phaseOf, phaseSummaries } from './phases';
 import { addDays } from './stats';
 
 // Ausschließlich erfundene Werte.
@@ -44,7 +44,6 @@ describe('fruchtbare Tage', () => {
   });
   it('nimmt für die Spanne den frühesten und spätesten Tag', () => {
     expect(fertileRange(data)).toEqual({ from: 6, to: 20, count: 3 });
-    expect(nextFertileFrom(data, '2030-04-06')).toBe('2030-04-28');
   });
 });
 

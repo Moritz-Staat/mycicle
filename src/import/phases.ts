@@ -1,5 +1,4 @@
 import type { NfpCycle, NfpData, NfpDay } from './mynfp';
-import { addDays, nextPeriod } from './stats';
 
 export type Phase = 'menstruation' | 'follicular' | 'ovulation' | 'luteal';
 export const PHASES: Phase[] = ['menstruation', 'follicular', 'ovulation', 'luteal'];
@@ -55,15 +54,6 @@ export function fertileRange(data: NfpData): { from: number; to: number; count: 
     .slice(-RECENT);
   if (windows.length < 3) return null;
   return { from: Math.min(...windows.map((w) => w.from)), to: Math.max(...windows.map((w) => w.to)), count: windows.length };
-}
-
-/** Frühester erwarteter Beginn der fruchtbaren Tage im nächsten Zyklus. */
-export function nextFertileFrom(data: NfpData, today: string): string | null {
-  const period = nextPeriod(data, today);
-  const range = fertileRange(data);
-  if (!period || !range) return null;
-  const from = addDays(period.from, range.from - 1);
-  return from > today ? from : null;
 }
 
 /** null, wenn sich die Phase ohne bestätigten Temperaturanstieg nicht sagen lässt. */

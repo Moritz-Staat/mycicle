@@ -8,3 +8,4 @@ export const dateShort = f({ day: 'numeric', month: 'short', year: 'numeric' });
 export const dateDay = f({ day: 'numeric', month: 'long' });
 export const temp = (n: number) => `${n.toFixed(2).replace('.', ',')} °C`;
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('de-DE')} ${n === 1 ? one : many}`;
+export const monthName = f({ month: 'long', year: 'numeric' });

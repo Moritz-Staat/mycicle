@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { ImportError, parseCsv, parseDate, parseExport, parseZip } from './mynfp';
-import { cycleStats, dataAge, nextPeriod } from './stats';
+import { cycleStats, dataAge } from './stats';
 
 // Ausschließlich erfundene Werte.
 const DAY_HEAD = '"Katalog";"Datum";"Zyklusnummer";"Zyklustag";"Temperatur";"ausgeklammert?";"ZS-Symbol";"Notiz";"Geschlechtsverkehr";"Schlafdauer"';
@@ -60,10 +60,6 @@ describe('Statistik', () => {
   const data = parseExport(DAYS, CYCLES);
   it('nutzt nur abgeschlossene Zyklen', () => {
     expect(cycleStats(data)).toEqual({ count: 3, median: 28, min: 28, max: 30 });
-  });
-  it('zeigt keine abgelaufene Prognose', () => {
-    expect(nextPeriod(data, '2030-04-01')).toEqual({ from: '2030-04-25', to: '2030-04-27' });
-    expect(nextPeriod(data, '2030-04-28')).toBeNull();
   });
   it('misst das Alter der Daten', () => expect(dataAge(data, '2030-04-01')).toBe(4));
 });

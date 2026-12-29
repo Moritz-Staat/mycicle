@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, FileUp, Trash2 } from 'lucide-react';
 import { ImportError, parseZip } from '../import/mynfp';
 import type { NfpCycle, NfpData } from '../import/mynfp';
-import { cycleStats, dataAge, localToday, nextPeriod } from '../import/stats';
+import { cycleStats, dataAge, localToday } from '../import/stats';
 import {
-  fertileRange, fertileWindow, isFertile, lastCycleDay, nextFertileFrom, periodEnd, phaseOf, phaseSummaries,
+  fertileRange, fertileWindow, isFertile, lastCycleDay, periodEnd, phaseOf, phaseSummaries,
 } from '../import/phases';
 import type { PhaseSummary } from '../import/phases';
 import { addDays } from '../import/stats';
+import { forecast } from '../import/forecast';
+import type { Forecast } from '../import/forecast';
 import { useNfpStore } from '../store/nfpStore';
+import { ForecastView } from './ForecastView';
 import { CycleChart } from './CycleChart';
 import { PHASE_NAME, PHASE_TEXT } from './phaseText';
 import { dateDay, dateLong, dateMedium, dateShort, plural, temp } from './format';
@@ -73,14 +76,14 @@ function ImportButton({ onFile, busy, label }: { onFile: (f: File | undefined) =
   );
 }
 
-function Summary({ data }: { data: NfpData }) {
+function Summary({ data, next }: { data: NfpData; next: Forecast }) {
   const today = localToday();
   const age = dataAge(data, today);
   const current = data.cycles[data.cycles.length - 1];
   const day = lastCycleDay(current);
   const phase = phaseOf(data, current, day);
   const fertile = isFertile(current, day);
-  const period = nextPeriod(data, today);
+  const period = next.status === 'ok' ? next.cycles[0].period : null;
   const stats = cycleStats(data);
 
   return (
@@ -110,11 +113,11 @@ function Summary({ data }: { data: NfpData }) {
   );
 }
 
-function FertilePanel({ data }: { data: NfpData }) {
+function FertilePanel({ data, next }: { data: NfpData; next: Forecast }) {
   const cycle = data.cycles[data.cycles.length - 1];
   const w = fertileWindow(cycle);
   const range = fertileRange(data);
-  const next = nextFertileFrom(data, localToday());
+  const likely = next.status === 'ok' ? next.cycles[0].likely : null;
   const on = (day: number) => dateDay(addDays(cycle.start, day - 1));
 
   return (
@@ -132,10 +135,10 @@ function FertilePanel({ data }: { data: NfpData }) {
             <dd>Frühestens ab Tag {range.from}, spätestens bis Tag {range.to}</dd>
           </div>
         )}
-        {next && (
+        {likely && (
           <div>
             <dt>Im nächsten Zyklus</dt>
-            <dd>Frühestens ab {dateDay(next)}, geschätzt</dd>
+            <dd>Wahrscheinlich {dateDay(likely.from)} bis {dateDay(likely.to)}</dd>
           </div>
         )}
       </dl>
@@ -303,6 +306,7 @@ export default function SoloApp() {
   const { data, clear, notice, setNotice, pending, setPending, busy, apply, importFile } = useImport();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const next = useMemo(() => (data ? forecast(data, localToday()) : null), [data]);
 
   useEffect(() => {
     if (!data) document.title = 'mycycle';
@@ -339,12 +343,13 @@ export default function SoloApp() {
           </div>
         )}
 
-        {data ? (
+        {data && next ? (
           <>
             <div className="top">
-              <Summary data={data} />
-              <FertilePanel data={data} />
+              <Summary data={data} next={next} />
+              <FertilePanel data={data} next={next} />
             </div>
+            <ForecastView data={data} forecast={next} />
             <Phases data={data} />
             <CycleView key={`${data.lastDay}-${data.dayCount}`} data={data} />
             <footer>

@@ -64,8 +64,8 @@ main { padding-bottom: 3rem; }
 .fertile .window span { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 1.0625rem; font-weight: 400; }
 .fertile .small { margin-top: 1rem; }
 
-.sheet, .history, .phases { padding-top: 1.5rem; border-top: 1px solid var(--rule); scroll-margin-top: 0; }
-.sheet, .history { margin-top: 2.5rem; }
+.sheet, .history, .phases, .forecast { padding-top: 1.5rem; border-top: 1px solid var(--rule); scroll-margin-top: 0; }
+.sheet, .history, .phases { margin-top: 2.5rem; }
 .sheet > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.75rem; }
 .sheet > header p { margin-top: 0.25rem; color: var(--muted); }
 .pager { display: flex; gap: 0.5rem; }
@@ -122,9 +122,28 @@ details[open] summary svg { transform: rotate(180deg); }
 .phase-body { display: grid; gap: 1rem 2.5rem; padding: 0.25rem 0 1.5rem; }
 .phase-body p { margin-top: 0.125rem; }
 
+.outlook { display: grid; gap: 1.5rem 3rem; margin-top: 1.25rem; }
+.outlook dl { display: grid; gap: 0.625rem; margin-top: 0.625rem; }
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.75rem 2.5rem; margin-top: 2rem; }
+.months table { width: 100%; max-width: 24rem; border-collapse: separate; border-spacing: 0 3px; table-layout: fixed; align-self: start; }
+.months caption { padding-bottom: 0.25rem; font-weight: 700; text-align: left; }
+.months th { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.months td { position: relative; height: 2.375rem; padding: 0; text-align: center; }
+.months .is-past { color: var(--muted); }
+.months .is-today { outline: 2px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.f-possible { background: var(--marker-area); }
+.f-likely { background: var(--marker); color: var(--on-marker) !important; }
+.months td i { position: absolute; inset: auto 0 0; height: 5px; }
+.p-likely { background: var(--red); }
+.p-possible { background: repeating-linear-gradient(90deg, var(--red) 0 3px, transparent 3px 7px); }
+.legend .p-likely, .legend .p-possible { height: 5px; }
+.forecast .small { margin-top: 1rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 footer { margin-top: 3rem; }
 footer p { max-width: 65ch; margin-bottom: 1rem; color: var(--muted); font-size: 0.9375rem; }
 @media (min-width: 48rem) {
+  .outlook { grid-template-columns: 1fr 1fr; }
   h1 { font-size: 2.75rem; }
   .top { grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: start; padding-block: 2rem 3rem; }
   .phase-body { grid-template-columns: repeat(3, 1fr); }
