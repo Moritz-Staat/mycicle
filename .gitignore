@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Zyklusdaten gehören nie ins Repo
+*.zip
+Zyklusdaten*/
+Tagesdaten*.csv
+Zyklen*.csv
+*-Backup.json
